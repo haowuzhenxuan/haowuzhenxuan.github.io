@@ -1,0 +1,418 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>精选好物推荐 - 您的专属导购站</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555; 
+        }
+        
+        /* 卡片悬停效果 */
+        .product-card {
+            transition: all 0.3s ease;
+        }
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* 模态框动画 */
+        .modal {
+            transition: opacity 0.25s ease;
+        }
+        body.modal-active {
+            overflow-x: hidden;
+            overflow-y: visible !important;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans antialiased">
+
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <i class="fa-solid fa-bag-shopping text-indigo-600 text-2xl mr-2"></i>
+                    <span class="font-bold text-xl tracking-tight text-gray-900">好物甄选</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="toggleAdminPanel()" class="text-gray-500 hover:text-indigo-600 transition duration-150 ease-in-out">
+                        <i class="fa-solid fa-gear"></i> 管理后台
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero 区域 -->
+    <div class="relative bg-indigo-600 overflow-hidden">
+        <div class="max-w-7xl mx-auto">
+            <div class="relative z-10 pb-8 bg-indigo-600 sm:pb-16 md:pb-20 lg:max-w-2xl lg:w-full lg:pb-28 xl:pb-32">
+                <main class="mt-10 mx-auto max-w-7xl px-4 sm:mt-12 sm:px-6 md:mt-16 lg:mt-20 lg:px-8 xl:mt-28">
+                    <div class="sm:text-center lg:text-left">
+                        <h1 class="text-4xl tracking-tight font-extrabold text-white sm:text-5xl md:text-6xl">
+                            <span class="block xl:inline">发现生活之美</span>
+                            <span class="block text-indigo-200 xl:inline">精选全网好物</span>
+                        </h1>
+                        <p class="mt-3 text-base text-indigo-100 sm:mt-5 sm:text-lg sm:max-w-xl sm:mx-auto md:mt-5 md:text-xl lg:mx-0">
+                            我们为您精心挑选淘宝与京东的高性价比商品，每一款都经过严格筛选。点击链接即可直达官方店铺购买，享受优惠佣金反馈。
+                        </p>
+                        <div class="mt-5 sm:mt-8 sm:flex sm:justify-center lg:justify-start">
+                            <div class="rounded-md shadow">
+                                <a href="#products" class="w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md text-indigo-600 bg-white hover:bg-gray-50 md:py-4 md:text-lg md:px-10">
+                                    立即浏览
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+        <div class="lg:absolute lg:inset-y-0 lg:right-0 lg:w-1/2">
+            <img class="h-56 w-full object-cover sm:h-72 md:h-96 lg:w-full lg:h-full" src="https://picsum.photos/800/600?random=1" alt="精选商品展示背景图">
+        </div>
+    </div>
+
+    <!-- 搜索与筛选栏 -->
+    <div id="products" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="flex flex-col md:flex-row justify-between items-center mb-8 bg-white p-4 rounded-lg shadow-sm">
+            <div class="relative w-full md:w-1/3 mb-4 md:mb-0">
+                <input type="text" id="searchInput" placeholder="搜索商品..." class="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <div class="absolute left-3 top-2.5 text-gray-400">
+                    <i class="fa-solid fa-search"></i>
+                </div>
+            </div>
+            <div class="flex space-x-2">
+                <select id="categoryFilter" class="border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="all">全部分类</option>
+                    <option value="taobao">淘宝/天猫</option>
+                    <option value="jd">京东</option>
+                    <option value="other">其他</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- 商品网格 -->
+        <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <!-- 商品卡片将通过 JS 动态插入 -->
+        </div>
+        
+        <!-- 空状态提示 -->
+        <div id="emptyState" class="hidden text-center py-20">
+            <i class="fa-regular fa-folder-open text-6xl text-gray-300 mb-4"></i>
+            <p class="text-gray-500 text-lg">暂无相关商品，请联系管理员添加。</p>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="bg-gray-800 text-white mt-12">
+        <div class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+            <div class="md:flex md:items-center md:justify-between">
+                <div class="flex justify-center md:justify-start space-x-6">
+                    <a href="#" class="text-gray-400 hover:text-white">
+                        <span class="sr-only">Facebook</span>
+                        <i class="fa-brands fa-facebook"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-white">
+                        <span class="sr-only">Instagram</span>
+                        <i class="fa-brands fa-instagram"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-white">
+                        <span class="sr-only">Twitter</span>
+                        <i class="fa-brands fa-twitter"></i>
+                    </a>
+                </div>
+                <div class="mt-8 md:mt-0 md:order-1">
+                    <p class="text-center text-base text-gray-400">
+                        &copy; 2026 好物甄选. All rights reserved. 本站仅为推广展示，交易请在官方平台完成。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 管理后台模态框 (默认隐藏) -->
+    <div id="adminModal" class="modal opacity-0 pointer-events-none fixed w-full h-full top-0 left-0 flex items-center justify-center z-50">
+        <div class="modal-overlay absolute w-full h-full bg-gray-900 opacity-50"></div>
+        
+        <div class="modal-container bg-white w-11/12 md:max-w-3xl mx-auto rounded shadow-lg z-50 overflow-y-auto max-h-[90vh]">
+            
+            <div class="modal-content py-4 text-left px-6">
+                <!-- Title -->
+                <div class="flex justify-between items-center pb-3 border-b">
+                    <p class="text-2xl font-bold text-gray-800">商品管理后台</p>
+                    <div class="modal-close cursor-pointer z-50" onclick="toggleAdminPanel()">
+                        <i class="fa-solid fa-times text-gray-500 hover:text-red-500"></i>
+                    </div>
+                </div>
+
+                <!-- Body -->
+                <div class="my-5">
+                    <form id="addProductForm" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-gray-700 text-sm font-bold mb-2">商品标题</label>
+                                <input type="text" id="prodTitle" required class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 text-sm font-bold mb-2">商品分类</label>
+                                <select id="prodCategory" class="shadow border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                                    <option value="taobao">淘宝/天猫</option>
+                                    <option value="jd">京东</option>
+                                    <option value="other">其他</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-gray-700 text-sm font-bold mb-2">推广链接 (淘宝联盟/京粉链接)</label>
+                            <input type="url" id="prodLink" required placeholder="https://..." class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                            <p class="text-xs text-gray-500 mt-1">请确保链接包含您的 PID 以获取佣金。</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-gray-700 text-sm font-bold mb-2">图片 URL</label>
+                            <input type="url" id="prodImage" required placeholder="https://..." class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                            <p class="text-xs text-gray-500 mt-1">建议使用 https://picsum.photos/300/300 进行测试。</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-gray-700 text-sm font-bold mb-2">商品描述/推荐理由</label>
+                            <textarea id="prodDesc" rows="3" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-gray-700 text-sm font-bold mb-2">价格 (可选)</label>
+                            <input type="text" id="prodPrice" placeholder="例如: ¥99.00" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                        </div>
+
+                        <div class="flex justify-end pt-2">
+                            <button type="submit" class="px-4 bg-indigo-600 p-3 rounded-lg text-white hover:bg-indigo-500 focus:outline-none focus:shadow-outline">
+                                <i class="fa-solid fa-plus mr-2"></i> 添加商品
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="mt-8">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4">已发布商品列表</h3>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full bg-white border border-gray-200">
+                                <thead>
+                                    <tr>
+                                        <th class="py-2 px-4 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">图片</th>
+                                        <th class="py-2 px-4 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">标题</th>
+                                        <th class="py-2 px-4 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">分类</th>
+                                        <th class="py-2 px-4 border-b text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminProductList">
+                                    <!-- 管理列表项将通过 JS 插入 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript 逻辑 -->
+    <script>
+        // 初始化数据
+        let products = JSON.parse(localStorage.getItem('affiliateProducts')) || [
+            {
+                id: 1,
+                title: "示例商品：无线蓝牙耳机",
+                category: "jd",
+                link: "https://item.jd.com/100000000000.html",
+                image: "https://picsum.photos/300/300?random=10",
+                desc: "超长续航，降噪效果出色，运动必备。",
+                price: "¥199.00"
+            },
+            {
+                id: 2,
+                title: "示例商品：纯棉休闲T恤",
+                category: "taobao",
+                link: "https://item.taobao.com/item.htm?id=123456",
+                image: "https://picsum.photos/300/300?random=11",
+                desc: "夏季新款，透气舒适，多色可选。",
+                price: "¥59.90"
+            }
+        ];
+
+        // DOM 元素
+        const productGrid = document.getElementById('productGrid');
+        const emptyState = document.getElementById('emptyState');
+        const searchInput = document.getElementById('searchInput');
+        const categoryFilter = document.getElementById('categoryFilter');
+        const adminProductList = document.getElementById('adminProductList');
+        const addProductForm = document.getElementById('addProductForm');
+        const adminModal = document.getElementById('adminModal');
+
+        // 渲染前台商品卡片
+        function renderProducts(filterText = '', filterCat = 'all') {
+            productGrid.innerHTML = '';
+            
+            const filtered = products.filter(p => {
+                const matchesText = p.title.toLowerCase().includes(filterText.toLowerCase()) || 
+                                    p.desc.toLowerCase().includes(filterText.toLowerCase());
+                const matchesCat = filterCat === 'all' || p.category === filterCat;
+                return matchesText && matchesCat;
+            });
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                filtered.forEach(product => {
+                    const card = document.createElement('div');
+                    card.className = 'product-card bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100 flex flex-col h-full';
+                    
+                    // 确定平台图标和颜色
+                    let platformIcon = '';
+                    let platformColor = '';
+                    if (product.category === 'taobao') {
+                        platformIcon = '<i class="fa-brands fa-alipay text-orange-500"></i> 淘宝/天猫';
+                        platformColor = 'text-orange-500';
+                    } else if (product.category === 'jd') {
+                        platformIcon = '<i class="fa-solid fa-dog text-red-600"></i> 京东'; // 使用狗图标代表JD
+                        platformColor = 'text-red-600';
+                    } else {
+                        platformIcon = '<i class="fa-solid fa-link text-gray-500"></i> 其他';
+                        platformColor = 'text-gray-500';
+                    }
+
+                    card.innerHTML = `
+                        <div class="relative h-48 overflow-hidden group">
+                            <img src="${product.image}" alt="${product.title}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+                            <div class="absolute top-2 right-2 bg-white bg-opacity-90 px-2 py-1 rounded text-xs font-bold ${platformColor} shadow-sm">
+                                ${platformIcon}
+                            </div>
+                        </div>
+                        <div class="p-5 flex flex-col flex-grow">
+                            <h3 class="text-lg font-bold text-gray-900 mb-2 line-clamp-2" title="${product.title}">${product.title}</h3>
+                            <p class="text-gray-600 text-sm mb-4 line-clamp-3 flex-grow">${product.desc}</p>
+                            <div class="mt-auto flex items-center justify-between">
+                                <span class="text-xl font-bold text-red-600">${product.price || '查看详情'}</span>
+                                <a href="${product.link}" target="_blank" rel="noopener noreferrer" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 px-4 rounded-lg transition duration-300 flex items-center">
+                                    立即购买 <i class="fa-solid fa-arrow-right ml-2 text-xs"></i>
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                    productGrid.appendChild(card);
+                });
+            }
+        }
+
+        // 渲染后台管理列表
+        function renderAdminList() {
+            adminProductList.innerHTML = '';
+            products.forEach((product, index) => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50';
+                row.innerHTML = `
+                    <td class="py-2 px-4 border-b">
+                        <img src="${product.image}" class="w-10 h-10 object-cover rounded" alt="thumb">
+                    </td>
+                    <td class="py-2 px-4 border-b text-sm text-gray-900 truncate max-w-xs">${product.title}</td>
+                    <td class="py-2 px-4 border-b text-sm text-gray-500 capitalize">${product.category}</td>
+                    <td class="py-2 px-4 border-b text-sm font-medium">
+                        <button onclick="deleteProduct(${index})" class="text-red-600 hover:text-red-900">删除</button>
+                    </td>
+                `;
+                adminProductList.appendChild(row);
+            });
+        }
+
+        // 添加商品
+        addProductForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const newProduct = {
+                id: Date.now(),
+                title: document.getElementById('prodTitle').value,
+                category: document.getElementById('prodCategory').value,
+                link: document.getElementById('prodLink').value,
+                image: document.getElementById('prodImage').value,
+                desc: document.getElementById('prodDesc').value,
+                price: document.getElementById('prodPrice').value
+            };
+
+            products.unshift(newProduct); // 添加到开头
+            saveData();
+            renderProducts();
+            renderAdminList();
+            addProductForm.reset();
+            alert('商品添加成功！');
+        });
+
+        // 删除商品
+        window.deleteProduct = function(index) {
+            if(confirm('确定要删除这个商品吗？')) {
+                products.splice(index, 1);
+                saveData();
+                renderProducts();
+                renderAdminList();
+            }
+        };
+
+        // 保存数据到 LocalStorage
+        function saveData() {
+            localStorage.setItem('affiliateProducts', JSON.stringify(products));
+        }
+
+        // 切换管理面板
+        window.toggleAdminPanel = function() {
+            const isHidden = adminModal.classList.contains('pointer-events-none');
+            if (isHidden) {
+                adminModal.classList.remove('opacity-0', 'pointer-events-none');
+                document.body.classList.add('modal-active');
+                renderAdminList(); // 打开时刷新列表
+            } else {
+                adminModal.classList.add('opacity-0', 'pointer-events-none');
+                document.body.classList.remove('modal-active');
+            }
+        };
+
+        // 监听搜索和筛选
+        searchInput.addEventListener('input', (e) => {
+            renderProducts(e.target.value, categoryFilter.value);
+        });
+
+        categoryFilter.addEventListener('change', (e) => {
+            renderProducts(searchInput.value, e.target.value);
+        });
+
+        // 初始渲染
+        renderProducts();
+
+        // 点击模态框外部关闭
+        adminModal.addEventListener('click', (e) => {
+            if (e.target === adminModal || e.target.classList.contains('modal-overlay')) {
+                toggleAdminPanel();
+            }
+        });
+
+    </script>
+</body>
+</html>
